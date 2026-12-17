@@ -103,7 +103,7 @@ public class MacStreamVR extends MCVR {
         if (this.initialized) return true;
         try {
             this.nat = MacStreamNative.get();
-            if (!this.nat.start(PORT, Integer.getInteger("macvr.bitrate", 100))) {
+            if (!this.nat.start(PORT, Integer.getInteger("macvr.bitrate", 150))) {
                 this.initStatus = "could not listen on port " + PORT;
                 return false;
             }
@@ -267,7 +267,10 @@ public class MacStreamVR extends MCVR {
 
     @Override
     public boolean isActive() {
-        return this.isConnected();
+        // checked every tick, also while no headset is connected (poll() isn't), so the sound returns to the Mac
+        boolean connected = this.isConnected();
+        MacStreamAudio.setRouteToHeadset(connected);
+        return connected;
     }
 
     @Override
