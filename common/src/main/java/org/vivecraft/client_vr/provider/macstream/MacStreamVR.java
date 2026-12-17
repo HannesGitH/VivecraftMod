@@ -128,6 +128,7 @@ public class MacStreamVR extends MCVR {
 
     @Override
     public void destroy() {
+        MacStreamAudio.setRouteToHeadset(false);
         super.destroy();
         this.initialized = false;
     }
@@ -160,6 +161,8 @@ public class MacStreamVR extends MCVR {
             this.haveTracking = true;
         }
         MemorySegment.copy(this.tracking, 0, this.frameTracking, 0, MacStreamNative.TRACKING_SIZE);
+        // game audio goes to the headset while one is connected
+        MacStreamAudio.setRouteToHeadset(this.isConnected());
 
         Profiler.get().popPush("updatePose");
         this.updatePose();
@@ -323,7 +326,9 @@ public class MacStreamVR extends MCVR {
                     int hand = parts[3].equals("left") ? HAND_LEFT : HAND_RIGHT;
                     Map<String, String> outputs = new HashMap<>();
                     for (Map.Entry<String, JsonElement> in2 : src.getAsJsonObject("inputs").entrySet()) {
-                        outputs.put(in2.getKey(), in2.getValue().getAsJsonObject().get("output").getAsString());
+                        // SteamVR action names are case-insensitive, the KeyMapping names are camelCase
+                        outputs.put(in2.getKey(), in2.getValue().getAsJsonObject().get("output").getAsString()
+                            .toLowerCase(Locale.ROOT));
                     }
                     if (outputs.isEmpty()) continue;
                     this.bindings.add(new Binding(set.getKey(), hand, parts[5], src.get("mode").getAsString(),
@@ -386,7 +391,7 @@ public class MacStreamVR extends MCVR {
 
     private boolean isSetActive(String setName) {
         for (VRInputActionSet set : this.activeActionSets) {
-            if (set.name.equals(setName)) return true;
+            if (set.name.equalsIgnoreCase(setName)) return true;
         }
         return false;
     }
@@ -496,7 +501,8 @@ public class MacStreamVR extends MCVR {
 
         // write into the actions
         for (VRInputAction action : this.inputActions.values()) {
-            boolean[] active = digitalActive.get(action.name);
+            String actionName = action.name.toLowerCase(Locale.ROOT);
+            boolean[] active = digitalActive.get(actionName);
             for (ControllerType type : ControllerType.values()) {
                 int i = type.ordinal();
                 // unhanded actions are read from index 0 (RIGHT) and combine both hands
@@ -504,11 +510,11 @@ public class MacStreamVR extends MCVR {
                 if (!action.isHanded() && i != 0) continue;
                 long origin = 0;
                 if (isActive) {
-                    long[] o = origins.get(action.name);
+                    long[] o = origins.get(actionName);
                     origin = action.isHanded() ? o[i] : (o[0] != 0 ? o[0] : o[1]);
                 }
                 if (action.type.equals("boolean")) {
-                    boolean[] st = digitalState.get(action.name);
+                    boolean[] st = digitalState.get(actionName);
                     boolean state = st != null && (action.isHanded() ? st[i] : st[0] || st[1]);
                     VRInputAction.DigitalData d = action.digitalData[i];
                     d.isChanged = d.state != state;
@@ -516,7 +522,7 @@ public class MacStreamVR extends MCVR {
                     d.isActive = isActive;
                     d.activeOrigin = origin;
                 } else {
-                    float[][] st = analogState.get(action.name);
+                    float[][] st = analogState.get(actionName);
                     float x = 0, y = 0;
                     if (st != null) {
                         if (action.isHanded()) {
@@ -668,7 +674,7 @@ public class MacStreamVR extends MCVR {
     public List<Long> getOrigins(VRInputAction action) {
         Set<Long> list = new LinkedHashSet<>();
         for (Binding b : this.bindings) {
-            if (b.outputs().containsValue(action.name)) {
+            if (b.outputs().containsValue(action.name.toLowerCase(Locale.ROOT))) {
                 list.add(b.hand() == HAND_LEFT ? ORIGIN_LEFT : ORIGIN_RIGHT);
             }
         }

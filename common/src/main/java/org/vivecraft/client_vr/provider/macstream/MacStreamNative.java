@@ -27,6 +27,7 @@ public final class MacStreamNative {
     private final MethodHandle haptic;
     private final MethodHandle stats;
     private final MethodHandle setWireless;
+    private final MethodHandle audio;
     private final Arena arena = Arena.ofShared();
     private final MemorySegment statusBuf = this.arena.allocate(JAVA_INT, 4);
     private final MemorySegment statsBuf = this.arena.allocate(1024);
@@ -48,6 +49,8 @@ public final class MacStreamNative {
             FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT));
         this.setWireless = linker.downcallHandle(lookup.findOrThrow("macvr_set_wireless"),
             FunctionDescriptor.of(JAVA_INT, JAVA_INT));
+        this.audio = linker.downcallHandle(lookup.findOrThrow("macvr_audio"),
+            FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT), Linker.Option.critical(false));
     }
 
     /**
@@ -139,6 +142,17 @@ public final class MacStreamNative {
     public boolean setWireless(boolean on) {
         try {
             return (int) this.setWireless.invokeExact(on ? 1 : 0) == 1;
+        } catch (Throwable e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * sends interleaved 48 kHz stereo 16 bit PCM to the headset, if one is connected
+     */
+    public void audio(MemorySegment pcm, int frames) {
+        try {
+            this.audio.invokeExact(pcm, frames);
         } catch (Throwable e) {
             throw new RuntimeException(e);
         }
