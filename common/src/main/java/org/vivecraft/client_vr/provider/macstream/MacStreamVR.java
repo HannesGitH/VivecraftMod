@@ -112,7 +112,9 @@ public class MacStreamVR extends MCVR {
             this.initStatus = e.getMessage();
             return false;
         }
-        VRSettings.LOGGER.info("Vivecraft: MacStream listening on port {}, waiting for the headset", PORT);
+        this.applyWirelessSetting();
+        VRSettings.LOGGER.info("Vivecraft: MacStream listening on port {} ({}), waiting for the headset", PORT,
+            this.dh.vrSettings.macStreamWireless ? "USB and Wi-Fi" : "USB only");
 
         this.headIsTracking = false;
         this.hmdPose.identity();
@@ -371,6 +373,15 @@ public class MacStreamVR extends MCVR {
         if (origin != ORIGIN_LEFT && origin != ORIGIN_RIGHT) return null;
         boolean right = (origin == ORIGIN_RIGHT) != this.dh.vrSettings.reverseHands;
         return right ? ControllerType.RIGHT : ControllerType.LEFT;
+    }
+
+    /**
+     * applies the "Quest Wi-Fi Streaming" setting to the running server
+     */
+    public void applyWirelessSetting() {
+        if (this.nat != null && !this.nat.setWireless(this.dh.vrSettings.macStreamWireless)) {
+            VRSettings.LOGGER.error("Vivecraft: MacStream could not reopen port {}", PORT);
+        }
     }
 
     private boolean isSetActive(String setName) {

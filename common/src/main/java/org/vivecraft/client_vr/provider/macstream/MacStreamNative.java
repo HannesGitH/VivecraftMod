@@ -26,6 +26,7 @@ public final class MacStreamNative {
     private final MethodHandle submit;
     private final MethodHandle haptic;
     private final MethodHandle stats;
+    private final MethodHandle setWireless;
     private final Arena arena = Arena.ofShared();
     private final MemorySegment statusBuf = this.arena.allocate(JAVA_INT, 4);
     private final MemorySegment statsBuf = this.arena.allocate(1024);
@@ -45,6 +46,8 @@ public final class MacStreamNative {
             FunctionDescriptor.ofVoid(JAVA_INT, JAVA_FLOAT, JAVA_FLOAT, JAVA_FLOAT));
         this.stats = linker.downcallHandle(lookup.findOrThrow("macvr_stats"),
             FunctionDescriptor.ofVoid(ADDRESS, JAVA_INT));
+        this.setWireless = linker.downcallHandle(lookup.findOrThrow("macvr_set_wireless"),
+            FunctionDescriptor.of(JAVA_INT, JAVA_INT));
     }
 
     /**
@@ -123,6 +126,19 @@ public final class MacStreamNative {
     public void haptic(int hand, float durationSeconds, float frequency, float amplitude) {
         try {
             this.haptic.invokeExact(hand, durationSeconds, frequency, amplitude);
+        } catch (Throwable e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * switches between USB only and USB + Wi-Fi (listen on all interfaces, answer headset discovery)
+     *
+     * @return false if the port could not be opened
+     */
+    public boolean setWireless(boolean on) {
+        try {
+            return (int) this.setWireless.invokeExact(on ? 1 : 0) == 1;
         } catch (Throwable e) {
             throw new RuntimeException(e);
         }

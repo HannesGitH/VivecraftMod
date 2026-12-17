@@ -699,6 +699,8 @@ public class VRSettings {
     public boolean rememberVr = true;
     @SettingField(VrOptions.VR_HOTSWITCH)
     public boolean vrHotswitchingEnabled = true;
+    @SettingField(VrOptions.MAC_STREAM_WIRELESS)
+    public boolean macStreamWireless = false;
     @SettingField(VrOptions.VR_TOGGLE_BUTTON_VISIBLE)
     public boolean vrToggleButtonEnabled = true;
     @SettingField(VrOptions.VR_SETTINGS_BUTTON_VISIBLE)
@@ -2241,6 +2243,17 @@ public class VRSettings {
         TOUCH_HOTBAR(OptionType.BOOLEAN), // Touch Hotbar Enabled
         PLAY_MODE_SEATED("vivecraft.options.seated", "vivecraft.options.standing"), // Play Mode
         VR_HOTSWITCH(OptionType.BOOLEAN),
+        MAC_STREAM_WIRELESS(OptionType.BOOLEAN) { // macOS: also stream to a Quest over Wi-Fi
+
+            @Override
+            void onOptionChange() {
+                if (VRState.VR_INITIALIZED &&
+                    MCVR.get() instanceof org.vivecraft.client_vr.provider.macstream.MacStreamVR macStream)
+                {
+                    macStream.applyWirelessSetting();
+                }
+            }
+        },
         RENDER_SCALEFACTOR(0.1f, 9f, 0.1f, 0) { // Resolution
 
             @Override

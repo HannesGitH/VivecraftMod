@@ -86,6 +86,11 @@ public class GuiMainVRSettings extends GuiVROptionsBase {
             }
 
             super.init(this.vrAlwaysOptions, false);
+            if (net.minecraft.util.Util.getPlatform() == net.minecraft.util.Util.OS.OSX) {
+                super.init(new VROptionLayout[]{new VROptionLayout(VRSettings.VrOptions.MAC_STREAM_WIRELESS,
+                    VROptionLayout.Position.POS_LEFT, 3.0F, true, null)
+                }, false);
+            }
             super.addDefaultButtons();
         } else {
             this.vrTitle = "vivecraft.messages.seatedmode";
