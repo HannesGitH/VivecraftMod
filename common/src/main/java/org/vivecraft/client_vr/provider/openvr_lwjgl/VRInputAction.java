@@ -14,6 +14,7 @@ import org.vivecraft.client_vr.provider.ControllerType;
 import org.vivecraft.client_vr.provider.HandedKeyBinding;
 import org.vivecraft.client_vr.provider.InputSimulator;
 import org.vivecraft.client_vr.provider.MCVR;
+import org.vivecraft.client_vr.provider.macstream.MacStreamVR;
 import org.vivecraft.client_vr.provider.openvr_lwjgl.control.VRInputActionSet;
 
 import javax.annotation.Nullable;
@@ -219,15 +220,23 @@ public class VRInputAction {
      */
     public boolean isEnabled() {
         if (!this.isEnabledRaw(this.currentHand)) return false;
-        if (MCOpenVR.get() == null) return false;
+        MCVR vr = MCVR.get();
+        if (vr == null) return false;
 
         long lastOrigin = this.getLastOrigin();
-        ControllerType hand = MCOpenVR.get().getOriginControllerType(lastOrigin);
+        ControllerType hand;
+        if (vr instanceof MCOpenVR openvr) {
+            hand = openvr.getOriginControllerType(lastOrigin);
+        } else if (vr instanceof MacStreamVR macStream) {
+            hand = macStream.getOriginControllerType(lastOrigin);
+        } else {
+            hand = null;
+        }
 
         if (hand == null && this.isHanded()) return false;
 
         // iterate over all actions, and check if another action has a higher priority
-        for (VRInputAction action : MCOpenVR.get().getInputActions()) {
+        for (VRInputAction action : vr.getInputActions()) {
             if (action != this && action.isEnabledRaw(hand) && action.isActive() &&
                 action.getPriority() > this.getPriority() && MCVR.get().getOrigins(action).contains(lastOrigin))
             {

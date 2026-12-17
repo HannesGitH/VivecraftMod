@@ -64,7 +64,12 @@ public class VRState {
             }
 
             ClientDataHolderVR dh = ClientDataHolderVR.getInstance();
-            if (dh.vrSettings.stereoProviderPluginID == VRSettings.VRProvider.OPENVR) {
+            if (dh.vrSettings.stereoProviderPluginID == VRSettings.VRProvider.OPENVR &&
+                net.minecraft.util.Util.getPlatform() == net.minecraft.util.Util.OS.OSX)
+            {
+                // there is no SteamVR on macOS, stream to a Quest headset instead
+                dh.vr = new org.vivecraft.client_vr.provider.macstream.MacStreamVR(Minecraft.getInstance(), dh);
+            } else if (dh.vrSettings.stereoProviderPluginID == VRSettings.VRProvider.OPENVR) {
                 dh.vr = new MCOpenVR(Minecraft.getInstance(), dh);
             } else {
                 dh.vr = new NullVR(Minecraft.getInstance(), dh);

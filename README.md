@@ -1,3 +1,18 @@
+# Vivecraft with a Mac streaming backend (fork)
+
+> [!WARNING]
+> **This project is heavily AI-assisted.** Nearly all of the code and documentation here was written by an AI
+> coding assistant (Claude), with a human testing it and steering. It is an experiment that works on one setup
+> (M4 Pro Mac, Quest 3S, Minecraft 26.3 on NeoForge). Expect rough edges, and review the code before you rely on it.
+
+This fork adds a VR backend for macOS that streams to a Quest headset over USB-C (or Wi-Fi) instead of using SteamVR,
+which doesn't exist on macOS. The Quest app and the streaming library are in
+[HannesGitH/macvr-stream](https://github.com/HannesGitH/macvr-stream), with setup instructions.
+The backend is in `common/src/main/java/org/vivecraft/client_vr/provider/macstream/`. This is not an official Vivecraft
+project; please don't report issues with it to the Vivecraft team.
+
+---
+
 # Vivecraft Mod (of Vivecraft fabric)
 A port of [Vivecraft](https://www.vivecraft.org) to Fabric/Quilt and back to Forge/Neoforge.\
 This is an official continuation of the project, using mixin's instead of patches.\
